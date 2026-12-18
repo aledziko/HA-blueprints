@@ -77,6 +77,7 @@ blueprint:
       description: >
         **Manual Override Detection**: Select the light, switch, or group entity controlled by this automation.
         If this entity is already ON when motion is detected, the blueprint assumes it was turned on manually and will NOT shut it off when motion stops.
+        It will also detect if it was manually switched out during the automation cycle (e.g. to be turned on manually again).
       default: []
       selector:
         entity:
@@ -202,6 +203,11 @@ triggers:
     for:
       seconds: !input no_motion_wait
     id: motion_off
+  - trigger: state
+    entity_id: !input monitored_entity
+    from: "on"
+    to: "off"
+    id: monitored_off
   # Template triggers for optional entities
   - trigger: template
     value_template: >
@@ -308,6 +314,14 @@ actions:
                     target:
                       entity_id: !input automation_latch_helper
 
+      # MONITORED OFF:
+      - conditions:
+          - condition: trigger
+            id: monitored_off
+        sequence:
+          - action: input_boolean.turn_off
+            target:
+              entity_id: !input automation_latch_helper
       # LIGHT HIGH
       - conditions:
           - condition: trigger
