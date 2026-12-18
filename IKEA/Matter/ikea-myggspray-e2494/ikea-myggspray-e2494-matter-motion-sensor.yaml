@@ -189,6 +189,10 @@ trigger_variables:
   monitored_entity_input: !input monitored_entity
   automation_latch_helper_input: !input automation_latch_helper
 
+variables:
+  active_start_time: !input active_start_time
+  active_end_time: !input active_end_time
+
 triggers:
   - trigger: state
     entity_id: !input motion_entity
@@ -229,9 +233,26 @@ condition:
     conditions:
       - condition: template
         value_template: "{{ not use_time_window_input }}"
-      - condition: time
-        after: !input active_start_time
-        before: !input active_end_time
+
+      # Timerange not passing midnight
+      - condition: and
+        conditions:
+          - condition: template
+            value_template: "{{ active_start_time <= active_end_time }}"
+          - condition: time
+            after: !input active_start_time
+            before: !input active_end_time
+
+      # Timerange passing midnight (we check if we are NOT in the off-timeframe)
+      - condition: and
+        conditions:
+          - condition: template
+            value_template: "{{ active_start_time > active_end_time }}"
+          - condition: not
+            conditions:
+              - condition: time
+                after: !input active_end_time
+                before: !input active_start_time
 
 actions:
   - choose:
